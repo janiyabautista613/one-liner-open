@@ -27,8 +27,23 @@ def main() -> None:
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(LINE + "\n")
+    expected = (LINE + "\n").encode("utf-8")
+    with open(path, "wb") as f:
+        f.write(expected)
+    # Self-check: read the file back and verify it byte-for-byte, so a
+    # truncated write, wrong encoding or stray byte can never reach the
+    # judge silently. Fail loudly instead of submitting a bad entry.
+    with open(path, "rb") as f:
+        actual = f.read()
+    if actual != expected:
+        raise SystemExit(
+            "entry.txt verification failed: written bytes do not match "
+            f"the line ({len(actual)} bytes on disk, "
+            f"{len(expected)} expected)"
+        )
+    text = actual.decode("utf-8")
+    if not 1 <= len(text.rstrip("\n")) <= 280 or not text.strip():
+        raise SystemExit("entry.txt verification failed: line outside the gate")
     print(LINE)
 
 
